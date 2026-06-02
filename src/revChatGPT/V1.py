@@ -40,6 +40,7 @@ from rich.markdown import Markdown
 
 from . import __version__
 from . import typings as t
+from .typings import ChatbotError
 from .utils import create_completer
 from .utils import create_session
 from .utils import get_input
@@ -176,14 +177,14 @@ def get_arkose_token(
         if resp.status_code == 200:
             return resp_json.get("token")
         if resp.status_code != 511:
-            raise Exception(resp_json.get("error", "Unknown error"))
+            raise ChatbotError(resp_json.get("error", "Unknown error"))
 
         if resp_json.get("status") != "captcha":
-            raise Exception("unknown error")
+            raise ChatbotError("unknown error")
 
         challenge_details: dict = resp_json.get("session", {}).get("concise_challenge")
         if not challenge_details:
-            raise Exception("missing details")
+            raise ChatbotError("missing details")
 
         images: list[str] = resp_json.get("images")
 
@@ -194,7 +195,7 @@ def get_arkose_token(
             json={"session": resp_json.get("session"), "index": index},
         )
         if resp.status_code != 200:
-            raise Exception("Failed to verify captcha")
+            raise ChatbotError("Failed to verify captcha")
         return resp_json.get("token")
     working_endpoints: list[str] = []
     # Check uptime for different endpoints via gatus
@@ -222,7 +223,7 @@ def get_arkose_token(
     resp: requests.Response = requests.get(endpoint)
     if resp.status_code != 200:
         if resp.status_code != 511:
-            raise Exception("Failed to get captcha token")
+            raise ChatbotError("Failed to get captcha token")
         print("Captcha required. Please solve the captcha manually.")
         return get_arkose_token(download_images=True, captcha_supported=True)
     try:
@@ -342,7 +343,7 @@ class Chatbot:
             puid = auth.get_puid()
             self.session.headers.update({"PUID": puid})
             print("Setting PUID (You are a Plus user!): " + puid)
-        except:
+        except Exception:
             pass
         self.captcha_solver = captcha_solver
         self.captcha_download_images = captcha_download_images

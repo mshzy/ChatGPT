@@ -65,6 +65,12 @@ class CLIError(ChatbotError):
     """
 
 
+class AuthenticationError(ChatbotError):
+    """
+    Raised when authentication credentials are missing or invalid.
+    """
+
+
 class ErrorType(Enum):
     """
     Enumeration class for different types of errors.
